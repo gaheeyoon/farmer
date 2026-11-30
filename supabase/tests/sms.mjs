@@ -40,6 +40,27 @@ export async function verifySms({db,rpc,admin,anon,expectError}){
  const relayRequest={request_id:randomUUID(),device_id:device.id,orders:relayPreview.items};const relayQueued=await adminCall('queue',relayRequest);assert.equal(relayQueued.count,1);assert.deepEqual(await adminCall('queue',relayRequest),relayQueued);await bad(()=>adminCall('queue',{...relayRequest,request_id:randomUUID()}),'진행 중');
  await anon();const relayJob=(await bridge(device,'claim')).job;assert.equal(relayJob.phone,'050212345678');await bridge(device,'ack',{id:relayJob.id,state:'sent'});await admin();assert.equal((await adminCall('prepare',{orders:[relayRef]})).items[0].prior,'발송 기록 있음');assert.ok((await adminCall('prepare',{orders:[{order_id:badRelay.id,expected_version:badRelay.version}]})).items[0].reason.includes('연락처'));
  const relayAgain=await adminCall('prepare',{orders:[relayRef]});await adminCall('test',{request_id:randomUUID(),device_id:device.id,orders:relayAgain.items,test_phone:'050212345679'});await anon();const relayTest=(await bridge(device,'claim')).job;assert.equal(relayTest.phone,'050212345679');await bridge(device,'ack',{id:relayTest.id,state:'sent'});await admin();
+ // Any active stage can send an existing tracking notice; sending never advances orders.
+ for(const [i,status] of ['pending','confirmed','shipped','delivered'].entries()){
+  await db.exec('reset role;');const order=await mk(5,1,'01077778888',[String(463600001000+i)]);
+  await db.query('update public.farmer_orders set status=$2 where id=$1',[order.id,status]);
+  const before=(await db.query('select to_jsonb(o) as snapshot from public.farmer_orders o where id=$1',[order.id])).rows[0].snapshot;
+  await admin();const preview=await adminCall('prepare',{orders:[{order_id:order.id,expected_version:order.version}]});assert.equal(preview.items[0].reason,'',status);
+  const queuedStage={request_id:randomUUID(),device_id:device.id,orders:preview.items};assert.equal((await adminCall('queue',queuedStage)).count,1);assert.deepEqual(await adminCall('queue',queuedStage),{saved:true,count:1,request_id:queuedStage.request_id});
+  await anon();const stageJob=(await bridge(device,'claim')).job;assert.ok(stageJob?.body,status+' claim blocked');await bridge(device,'ack',{id:stageJob.id,state:'sent'});await admin();
+  assert.equal((await adminCall('marks',{orders:[{order_id:order.id,expected_version:order.version}]})).items[0].state,'sent');
+  await db.exec('reset role;');assert.deepEqual((await db.query('select to_jsonb(o) as snapshot from public.farmer_orders o where id=$1',[order.id])).rows[0].snapshot,before);await admin();
+ }
+ for(const [i,change,reason] of [[0,"status='cancelled'",'취소 또는 삭제'],[1,"status='cancelled',deleted_at=now()",'취소 또는 삭제'],[2,'pickup_requested=true','방문 수령'],[3,"tracking_number='',tracking_numbers=array[]::text[]",'실제 송장']]){
+  await db.exec('reset role;');const order=await mk(5,1,'01077778888',[String(463600002000+i)]);await db.query('update public.farmer_orders set '+change+' where id=$1',[order.id]);await admin();
+  const preview=await adminCall('prepare',{orders:[{order_id:order.id,expected_version:order.version}]});assert.ok(preview.items[0].reason.includes(reason));
+  await bad(()=>adminCall('queue',{request_id:randomUUID(),device_id:device.id,orders:preview.items}),'변경');
+ }
+ // Recheck cancellation at claim time, even if a caller did not update the version.
+ await db.exec('reset role;');const cancelled=await mk(5,1,'01077778888',['463600003000']);await admin();
+ const cancelPreview=await adminCall('prepare',{orders:[{order_id:cancelled.id,expected_version:cancelled.version}]});await adminCall('queue',{request_id:randomUUID(),device_id:device.id,orders:cancelPreview.items});
+ await db.exec('reset role;');await db.query("update public.farmer_orders set status='cancelled' where id=$1",[cancelled.id]);await anon();assert.equal((await bridge(device,'claim')).job,null);await admin();
+ console.log('PASS: all active stages prepare/queue/claim/ack without order mutations; cancelled/deleted/pickup/missing tracking blocked, including cancellation after queue.');
  console.log('PASS: 0502 relay preview/queue/test/claim, original long template preserved, exact retry and delivery deduplication, invalid length rejected.');
  console.log('PASS: carrier-neutral SMS previews/queue/claim, 13-digit postal and international tracking; placeholder tracking still excluded.');
  assert.equal((await rpc('select public.farmer_admin_summary() as result')).available_kg,stock);await adminCall('revoke',{device_id:device.id});await anon();await bad(()=>bridge(device,'poll'),'다시 연결');await db.exec('reset role;rollback;');

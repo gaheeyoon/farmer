@@ -251,7 +251,7 @@
       item.append(node("small", "총 " + number(o.weight_grams / 1000) + " kg"));
       cell(row, o.order_kind === "gift" ? "0원 · 무상" : number(o.total) + "원");
       cell(row).append(node("span", o.deleted_at ? "삭제됨 · 취소" : statusText(o), "badge " + o.status));
-      if(o.status==='shipped'&&!isPickup(o)){const mark=node('small','','sms-status-tag');mark.dataset.smsOrder=o.id;row.lastChild.append(mark);}
+      if(!o.deleted_at&&o.status!=='cancelled'&&!isPickup(o)){const mark=node('small','','sms-status-tag');mark.dataset.smsOrder=o.id;row.lastChild.append(mark);}
       cell(row, date(o.delivered_at));
       $("orders-body").append(row);
     }
@@ -644,7 +644,7 @@
   }
   window.FarmerSms.init({
     changed:()=>{renderSelection();void window.FarmerSms.marks(state.orders);},
-    pickShipped:()=>{if(showAdminView('operations')){$('status-filter').value='shipped';state.offset=0;void load();}},
+    pickOrders:()=>{if(showAdminView('operations')){$('status-filter').value='';state.offset=0;void load();}},
     retry:async(id,orderNumber)=>{try{const result=await api.admin('farmer_admin_order_list',{p_status:'',p_search:orderNumber,p_offset:0,p_kind:''});const o=result.orders.find(o=>o.id===id);if(!o)throw Error('주문을 찾을 수 없습니다.');if(showAdminView('sms'))void window.FarmerSms.prepare([o]);}catch(e){message('sms-message',e.message,true);}}
   });
   $('sms-selected').addEventListener('click',()=>{const orders=selectedOrders();if(orders.length&&showAdminView('sms'))void window.FarmerSms.prepare(orders);});
