@@ -7,6 +7,7 @@
  ];
  palettes.push(['#583f3a','#9a718a','#657f70',4,'headband'],['#343e42','#ad955e','#575c7b',0,'cap']);
  palettes.push(['#4a383f','#799e91','#76607e',8,'scarf']);
+ palettes.push(['#343c42','#587a9b','#545766',6,'cap','#7194b0']);
  function svgNode(tag,attrs){const n=document.createElementNS(ns,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);return n;}
  function prop(kind){
   const s=svgNode('svg',{viewBox:'0 0 40 32','aria-hidden':'true',class:'pixel-prop','shape-rendering':'crispEdges'});
@@ -16,6 +17,7 @@
   else if(kind==='excavator'){r(2,25,30,6,outline);r(6,21,19,5,gold);r(6,10,15,12,gold);r(8,12,9,7,'#a4b9b3');r(21,9,4,14,gold);r(23,6,13,4,gold);r(33,9,4,13,gold);r(31,21,8,7,outline);r(5,27,5,2,'#8f8a78');r(15,27,5,2,'#8f8a78');r(25,27,4,2,'#8f8a78');}
   else if(kind==='greenhouse'){r(3,14,34,17,'#b6cbbb');r(6,9,28,5,'#cbd9c4');r(11,5,18,4,'#dce3cc');r(16,2,8,3,'#dce3cc');r(3,14,2,17,green);r(35,14,2,17,green);r(6,9,2,6,green);r(32,9,2,6,green);r(11,5,2,5,green);r(27,5,2,5,green);r(16,2,8,2,green);r(19,4,2,27,green);r(4,20,32,2,green);r(4,29,32,2,green);}
   else if(kind==='supplies'){r(4,8,13,22,'#9aa46f');r(7,4,7,5,'#b8bd90');r(6,14,9,9,'#e4ddbe');r(20,12,15,18,'#b5a275');r(24,8,7,5,'#d4bd8d');r(23,17,9,8,'#e6dcc2');r(8,17,5,3,green);r(25,19,5,3,green);}
+  else if(kind==='parcel'){r(5,6,30,24,outline);r(7,8,26,20,'#bd945f');r(17,8,6,20,'#e0c694');r(8,18,8,7,'#f1e4c8');r(9,20,6,1,'#8d7b64');r(9,23,4,1,'#8d7b64');}
   else if(kind==='crate'){r(4,12,32,18,outline);r(7,15,26,12,'#b58c59');r(5,18,30,3,gold);r(12,13,3,17,outline);r(25,13,3,17,outline);r(8,7,10,7,'#9b536f');r(20,5,10,9,'#af6278');}
   else if(kind==='shovel'){r(17,3,8,3,outline);r(16,6,3,6,outline);r(23,6,3,6,outline);r(18,11,6,3,outline);r(20,14,3,12,'#96734d');r(15,24,13,5,'#81948e');r(18,29,7,3,'#81948e');}
   else if(kind==='soil'){r(12,10,18,18,outline);r(15,13,12,12,'#ceaa76');r(15,21,12,4,'#8f6347');r(15,3,3,7,green);r(9,2,9,3,green);r(18,0,9,4,'#92a366');}

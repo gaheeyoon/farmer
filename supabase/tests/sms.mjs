@@ -10,6 +10,25 @@ export async function verifySms({db,rpc,admin,anon,expectError}){
  await anon();await bridge(device,'poll');await admin();const deviceConfig=await adminCall('config');assert.ok(deviceConfig.devices.find(d=>d.id===device.id).online);assert.equal(deviceConfig.devices[0].secret,undefined);assert.equal(deviceConfig.devices[0].secret_hash,undefined);
  await db.exec('reset role;');
  const mk=async(weight,qty,phone,tracking)=>{const result=await db.query(`insert into public.farmer_orders(request_id,request_fingerprint,product_id,product_name,quantity,weight_grams,unit_price,subtotal,discount_amount,shipping_fee,total,customer_name,phone,recipient_name,recipient_phone,postal_code,address,address_detail,memo,status,carrier,tracking_number,tracking_numbers) values($1,'sms-test',$2,'문자 검증',$3,$4,0,0,0,0,0,'문자 검증 주문자','01011112222','받는분',$5,'04524','테스트 주소 123','','','shipped','한진',$6,$7) returning id,version`,[randomUUID(),'hopungmi-'+weight+'kg',qty,weight*1000*qty,phone,tracking[0],tracking]);return result.rows[0];};
+ // Buyer/recipient names choose the greeting for both weights; all instructions remain intact.
+ for(const weight of [3,5]){
+  for(const [index,buyer,recipient,expected] of [
+   [0,'홍세환','홍세환','홍세환 님, 고구마가 출발했어요. 내일 문 앞에서 만나요!'],
+   [1,'윤가희','홍세환','홍세환 님, 윤가희 님이 선물하신 고구마가 출발했어요. 내일 문 앞에서 만나요!'],
+   [2,'홍 세환','홍세환','홍세환 님, 고구마가 출발했어요. 내일 문 앞에서 만나요!'],
+   [3,'홍세환','','홍세환 님, 고구마가 출발했어요. 내일 문 앞에서 만나요!']]){
+   await db.exec('reset role;');const greetingOrder=await mk(weight,1,'050212345678',[String(463610000000+weight*100+index)]);
+   await db.query('update public.farmer_orders set customer_name=$2,recipient_name=$3 where id=$1',[greetingOrder.id,buyer,recipient]);await admin();
+   const result=await adminCall('prepare',{orders:[{order_id:greetingOrder.id,expected_version:greetingOrder.version}]}),item=result.items[0];
+   assert.equal(item.reason,'');assert.equal(item.body.split('\n')[0],'[♥ 고구맙습니다] '+expected);
+   const templateBody=config.templates.find(t=>t.weight===weight*1000).body;
+   const expectedBody=templateBody.replaceAll('[선물안내]',index===1?'윤가희 님이 선물하신 ':'').replaceAll('[이름]',recipient||buyer).replaceAll('[송장번호]',item.tracking_numbers.join(', ')).replaceAll('[송장]',item.tracking_numbers.join(', ')).replaceAll('[중량]',weight+'kg');
+   assert.equal(item.body,expectedBody);assert.ok(!item.body.includes('[선물안내]'));
+   await adminCall('queue',{request_id:randomUUID(),device_id:device.id,orders:result.items});await anon();const greetingJob=(await bridge(device,'claim')).job;assert.equal(greetingJob.body,item.body);await bridge(device,'ack',{id:greetingJob.id,state:'sent'});await admin();
+  }
+ }
+ console.log('PASS: same/different/space-normalized/fallback names personalize both weights; complete message preserved through queue and claim.');
+ await db.exec('reset role;');
  const one=await mk(3,2,'01022223333',['463600000001','463600000002']),two=await mk(5,1,'01022223333',['463600000003']);await admin();
  const stock=(await rpc('select public.farmer_admin_summary() as result')).available_kg;
  const refs=[one,two].map(o=>({order_id:o.id,expected_version:o.version}));const prep=await adminCall('prepare',{orders:refs});assert.equal(prep.items.length,2);assert.equal(prep.items[0].boxes,2);assert.ok(prep.items[0].body.includes('463600000001, 463600000002'));assert.ok(prep.items[1].body.includes('주문하신 5kg'));
@@ -36,7 +55,7 @@ export async function verifySms({db,rpc,admin,anon,expectError}){
  await db.exec('reset role;');await db.query("update public.farmer_orders set tracking_number='123',tracking_numbers=array['123'],version=version+1 where id=$1",[international.id]);await admin();assert.ok((await adminCall('prepare',{orders:[{order_id:international.id,expected_version:international.version+1}]})).items[0].reason.includes('실제 송장'));
  // Smart Store relay numbers retain all 12 digits through preparation, queue, claim and deduplication.
  await db.exec('reset role;');const relay=await mk(5,1,'050212345678',['463600000009']);const badRelay=await mk(5,1,'05021234567',['463600000010']);await admin();
- const relayRef={order_id:relay.id,expected_version:relay.version};const relayPreview=await adminCall('prepare',{orders:[relayRef]});assert.equal(relayPreview.items[0].reason,'');assert.equal(relayPreview.items[0].phone,'050212345678');assert.equal(relayPreview.items[0].body,config.templates[1].body.replaceAll('[이름]','받는분').replaceAll('[송장번호]','463600000009').replaceAll('[송장]','463600000009').replaceAll('[중량]','5kg'));
+ const relayRef={order_id:relay.id,expected_version:relay.version};const relayPreview=await adminCall('prepare',{orders:[relayRef]});assert.equal(relayPreview.items[0].reason,'');assert.equal(relayPreview.items[0].phone,'050212345678');assert.equal(relayPreview.items[0].body,config.templates[1].body.replaceAll('[선물안내]','문자 검증 주문자 님이 선물하신 ').replaceAll('[이름]','받는분').replaceAll('[송장번호]','463600000009').replaceAll('[송장]','463600000009').replaceAll('[중량]','5kg'));
  const relayRequest={request_id:randomUUID(),device_id:device.id,orders:relayPreview.items};const relayQueued=await adminCall('queue',relayRequest);assert.equal(relayQueued.count,1);assert.deepEqual(await adminCall('queue',relayRequest),relayQueued);await bad(()=>adminCall('queue',{...relayRequest,request_id:randomUUID()}),'진행 중');
  await anon();const relayJob=(await bridge(device,'claim')).job;assert.equal(relayJob.phone,'050212345678');await bridge(device,'ack',{id:relayJob.id,state:'sent'});await admin();assert.equal((await adminCall('prepare',{orders:[relayRef]})).items[0].prior,'발송 기록 있음');assert.ok((await adminCall('prepare',{orders:[{order_id:badRelay.id,expected_version:badRelay.version}]})).items[0].reason.includes('연락처'));
  const relayAgain=await adminCall('prepare',{orders:[relayRef]});await adminCall('test',{request_id:randomUUID(),device_id:device.id,orders:relayAgain.items,test_phone:'050212345679'});await anon();const relayTest=(await bridge(device,'claim')).job;assert.equal(relayTest.phone,'050212345679');await bridge(device,'ack',{id:relayTest.id,state:'sent'});await admin();

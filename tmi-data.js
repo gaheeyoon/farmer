@@ -36,12 +36,13 @@ window.FARMER_TMI = {
    {task:'지하수와 전기를 빌려주신',people:[{id:'water',name:'OOO 선생님',avatar:16,prop:'water'}]},
    {task:'매일을 배운 두 사람',note:'시작은 어쩌다, 농사는 진심.',people:[{id:'sehwan',name:'홍세환',detail:'음악하는',avatar:17,prop:'music'},{id:'gahee',name:'윤가희',detail:'개발하는',avatar:18,prop:'laptop'}]}
   ]},
-  {step:'04',label:'수확',scene:'harvest',date:'2026. 10. 15. 첫 수확',title:'땅속의 고구마를, 함께 꺼냈습니다.',intro:'드디어 첫 고구마를 수확했습니다. 수확기 임대부터 트랙터 작업, 밭에서 함께한 손길과 큐어링까지. 수확의 기쁨 뒤에도 고마운 사람들이 있었습니다.',groups:[
+  {step:'04',label:'수확∙배송',scene:'harvest',date:'2026. 10. 15. 첫 수확',title:'땅속의 고구마를, 함께 꺼냈습니다.',intro:'드디어 첫 고구마를 수확했습니다. 수확기 임대부터 트랙터 작업, 밭에서 함께한 손길, 큐어링과 택배 배송까지. 수확의 기쁨 뒤에도 고마운 사람들이 있었습니다.',groups:[
    {task:'고구마 수확기 임대',people:[{id:'rental',name:'태안농기계임대사업소',kind:'org',avatar:19,prop:'tractor'}]},
    {task:'트랙터 수확',people:[{id:'jeong',name:'정창득 선생님',avatar:6,prop:'tractor'}]},
    {task:'수확 현장에 함께한 손',people:[{id:'workers',name:'반도인력',detail:'4명',kind:'group',avatars:[20,21,22,23],prop:'crate'},{id:'eunbyeol',name:'은별 님',avatar:24,prop:'crate'},{id:'jina',name:'지나 언니',avatar:25,prop:'shovel'}]},
    {task:'큐어링',people:[{id:'byun',name:'변학수 선생님',detail:'태안농산',avatar:26,prop:'crate'}]},
-   {task:'콘티 박스 판매',people:[{id:'myeong',name:'명재행 선생님',avatar:7,prop:'crate'},{id:'kim',name:'김정숙 선생님',avatar:8,prop:'crate'}]}
+   {task:'콘티 박스 판매',people:[{id:'myeong',name:'명재행 선생님',avatar:7,prop:'crate'},{id:'kim',name:'김정숙 선생님',avatar:8,prop:'crate'}]},
+   {task:'택배 배송',people:[{id:'jo-seungsik',name:'조승식 기사님',avatar:35,prop:'parcel'}]}
   ]}
  ]
 };
